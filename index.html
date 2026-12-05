@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#7c3aed" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="بطل الدواء" />
+    <title>المتابع الصحي</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo للواجهة العربية -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
+    <!-- مكتبة القصاصات الملونة للاحتفال -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #e0f2fe;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+            70% { transform: scale(1.03); box-shadow: 0 0 0 22px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .alarm-pulse {
+            animation: pulse-ring 1.4s infinite;
+        }
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 2s infinite;
+        }
+        .safe-top {
+            padding-top: max(1rem, env(safe-area-inset-top));
+        }
+        .safe-bottom {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="flex justify-center items-start min-h-[100dvh] bg-sky-100 sm:py-5">
+
+    <!-- حاوية التطبيق بقياس الجوال المتجاوب -->
+    <div class="w-full max-w-md bg-sky-50 min-h-[100dvh] sm:min-h-[820px] sm:max-h-[880px] sm:rounded-[2.5rem] sm:shadow-2xl sm:border-[8px] sm:border-indigo-950 flex flex-col relative overflow-hidden">
+
+        <!-- الرأس العلوي -->
+        <header class="bg-gradient-to-l from-indigo-600 via-purple-600 to-pink-500 text-white px-5 safe-top pb-4 rounded-b-3xl shadow-lg z-10 shrink-0">
+            <div class="flex justify-between items-center gap-2">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-wide flex items-center gap-1.5">
+                        <span></span> بطل الدواء
+                    </h1>
+                    <p id="header-greeting" class="text-purple-100 text-xs sm:text-sm font-bold mt-0.5">أهلاً بكم! متابعة صحية ممتعة للعائلة</p>
+                </div>
+                <button type="button" onclick="triggerAlarmTest()" class="shrink-0 bg-yellow-300 hover:bg-yellow-400 active:scale-95 text-indigo-950 font-black px-3 py-2 rounded-2xl text-xs sm:text-sm shadow-md border-2 border-yellow-100 transition flex items-center gap-1">
+                    <span>🔊</span>
+                    <span>تجربة المنبه</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- منطقة المحتوى الرئيسي -->
+        <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar p-4 pb-24 space-y-5">
+
+            <!-- ==================== 1. شاشة اليوم (لوحة البطل) ==================== -->
+            <section id="tab-today" class="space-y-4">
+                <!-- شريط تبديل أفراد العائلة -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5 px-1">
+                        <span class="text-xs font-black text-indigo-900">أفراد العائلة</span>
+                        <span id="audio-status-badge" class="text-[11px] font-bold text-slate-500">🔕 انقر للتنبيه التلقائي</span>
+                    </div>
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1" id="profile-switcher"></div>
+                </div>
+
+                <!-- بطاقة الملف الشخصي للفرد المختار -->
+                <div id="active-profile-card" class="bg-white p-3.5 rounded-3xl shadow-sm border-2 border-indigo-100 flex items-center justify-between gap-3"></div>
+
+                <!-- بطاقة النجوم والأوسمة -->
+                <div class="bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 text-indigo-950 p-4 rounded-3xl shadow-md border-4 border-white flex justify-between items-center gap-2">
+                    <div>
+                        <p class="text-xs font-black text-amber-950">رصيد النجوم</p>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="text-3xl">🌟</span>
+                            <span id="hero-stars" class="text-3xl font-black">0</span>
+                            <span class="text-sm font-extrabold text-amber-950">نجمة</span>
+                        </div>
+                    </div>
+                    <div class="text-left">
+                        <p class="text-xs font-black text-amber-950 mb-1">الأوسمة والرتبة</p>
+                        <div id="hero-badges" class="flex items-center gap-1 text-2xl bg-white/60 px-2.5 py-1 rounded-2xl"></div>
+                        <p id="hero-rank-label" class="text-[11px] font-black text-amber-950 mt-1 text-center"></p>
+                    </div>
+                </div>
+
+                <!-- بطاقة عداد الجرعات للمكافأة الكبرى (كل 3 جرعات) -->
+                <div class="bg-white p-4 rounded-3xl shadow-sm border-2 border-pink-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-black text-pink-600 flex items-center gap-1">
+                            <span>🎁</span> المكافأة السرية الكبرى (كل 3 جرعات)
+                        </span>
+                        <span id="big-reward-counter" class="text-xs font-black bg-pink-100 text-pink-700 px-2.5 py-1 rounded-full">0 / 3</span>
+                    </div>
+                    <div class="w-full bg-pink-100 rounded-full h-4 overflow-hidden border border-pink-200">
+                        <div id="big-reward-progress" class="bg-gradient-to-r from-pink-500 to-purple-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 gap-2">
+                        <p id="big-reward-hint" class="text-xs font-bold text-slate-500">باقي 3 جرعات للمفاجأة الكبرى! 🚀</p>
+                        <button type="button" onclick="openSecretRewardPreview()" class="text-[11px] font-black text-purple-700 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-xl transition">
+                            معاينة الهدية 🎁
+                        </button>
+                    </div>
+                </div>
+
+                <!-- شريط أقرب موعد مراجعة -->
+                <div id="next-appointment-banner" class="bg-gradient-to-l from-cyan-500 to-blue-600 text-white p-4 rounded-3xl shadow-md border-2 border-cyan-200"></div>
+
+                <!-- قائمة أدوية اليوم -->
+                <div>
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xl font-black text-indigo-950">أدوية اليوم 💊</h2>
+                        <span id="today-date" class="text-xs font-black text-indigo-700 bg-indigo-100 px-3 py-1.5 rounded-full"></span>
+                    </div>
+                    <div id="today-meds-list" class="space-y-4"></div>
+                </div>
+            </section>
+
+            <!-- ==================== 2. شاشة الأدوية (الإضافة والتعديل بالساعات) ==================== -->
+            <section id="tab-meds" class="hidden space-y-5">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border-2 border-purple-100">
+                    <div class="flex justify-between items-center mb-4 gap-2">
+                        <h2 id="med-form-title" class="text-xl font-black text-indigo-950 flex items-center gap-2">
+                            <span>➕</span> إضافة دواء جديد
+                        </h2>
+                        <span id="add-med-profile-badge" class="text-xs font-black bg-purple-100 text-purple-800 px-3 py-1.5 rounded-full shrink-0"></span>
+                    </div>
+                    <form id="add-med-form" class="space-y-4">
+                        <input type="hidden" id="editing-med-id" value="" />
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">اسم الدواء</label>
+                            <input type="text" id="med-name" required placeholder="مثال: شراب الكحة أو مضاد حيوي" class="w-full p-3.5 text-base font-bold bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-purple-500 focus:outline-none" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">الجرعة</label>
+                                <input type="text" id="med-dose" required placeholder="مثال: ملعقة 5 مل" class="w-full p-3.5 text-base font-bold bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-purple-500 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">وقت الجرعة</label>
+                                <input type="time" id="med-time" required value="08:00" class="w-full p-3.5 text-base font-bold bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-purple-500 focus:outline-none" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">التكرار بالساعات ⏰</label>
+                            <select id="med-interval" class="w-full p-3.5 text-base font-bold bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-purple-500 focus:outline-none">
+                                <option value="6">كل 6 ساعات (4 مرات يومياً)</option>
+                                <option value="8">كل 8 ساعات (3 مرات يومياً)</option>
+                                <option value="12">كل 12 ساعة (مرتين يومياً)</option>
+                                <option value="24" selected>كل 24 ساعة (مرة واحدة يومياً)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">ملاحظات الجرعة (اختياري) 📝</label>
+                            <input type="text" id="med-notes" placeholder="مثال: بعد الأكل، يُرجّ جيداً قبل الاستخدام" class="w-full p-3.5 text-base font-bold bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-purple-500 focus:outline-none" />
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" id="med-submit-btn" class="flex-1 bg-gradient-to-r from-purple-600 to-pink-500 hover:opacity-95 active:scale-95 text-white text-lg font-black py-3.5 rounded-2xl shadow-md transition">
+                                حفظ الدواء 🌟
+                            </button>
+                            <button type="button" id="med-cancel-edit-btn" onclick="cancelEditMed()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 text-base font-black px-4 py-3.5 rounded-2xl transition">
+                                إلغاء
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- قائمة جميع الأدوية المحفوظة للفرد النشط -->
+                <div>
+                    <h3 class="text-lg font-black text-indigo-950 mb-3">جميع أدوية الفرد المسجلة</h3>
+                    <div id="all-meds-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- ==================== 3. شاشة مواعيد المراجعة ==================== -->
+            <section id="tab-appointments" class="hidden space-y-5">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-4 gap-2">
+                        <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">
+                            <span>🏥</span> تسجيل موعد مراجعة
+                        </h2>
+                        <span id="add-apt-profile-badge" class="text-xs font-black bg-blue-100 text-blue-800 px-3 py-1.5 rounded-full shrink-0"></span>
+                    </div>
+                    <form id="add-apt-form" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">اسم الطبيب أو العيادة</label>
+                            <input type="text" id="apt-clinic" required placeholder="مثال: عيادة الأسنان أو د. منصور" class="w-full p-3.5 text-base font-bold bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-600 focus:outline-none" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">التاريخ</label>
+                                <input type="date" id="apt-date" required class="w-full p-3.5 text-sm font-bold bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-600 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-1">الوقت</label>
+                                <input type="time" id="apt-time" required value="10:00" class="w-full p-3.5 text-sm font-bold bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-600 focus:outline-none" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">ملاحظات الموعد (اختياري)</label>
+                            <input type="text" id="apt-notes" placeholder="مثال: إحضار التحاليل أو صيام 8 ساعات" class="w-full p-3.5 text-base font-bold bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-600 focus:outline-none" />
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-lg font-black py-3.5 rounded-2xl shadow-md transition">
+                            حفظ الموعد 📅
+                        </button>
+                    </form>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-black text-slate-800 mb-3">مواعيد الفرد المسجلة</h3>
+                    <div id="appointments-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- ==================== 3.5 شاشة السجلات (الجرعات السابقة والمواعيد) ==================== -->
+            <section id="tab-logs" class="hidden space-y-4">
+                <div class="bg-white p-4 rounded-3xl shadow-sm border-2 border-indigo-100 space-y-3">
+                    <div class="flex justify-between items-center gap-2">
+                        <div>
+                            <h2 class="text-xl font-black text-indigo-950 flex items-center gap-1.5">
+                                <span>📜</span> سجل الجرعات والمواعيد
+                            </h2>
+                            <p id="logs-subtitle" class="text-xs font-bold text-slate-500 mt-0.5"></p>
+                        </div>
+                        <button type="button" onclick="clearActiveProfileLogs()" class="bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 text-xs font-black px-3 py-2 rounded-xl transition shrink-0">
+                            مسح السجل 🗑️
+                        </button>
+                    </div>
+
+                    <!-- أزرار تصفية السجلات -->
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button type="button" id="log-filter-all" onclick="setLogsFilter('all')" class="log-filter-btn bg-indigo-600 text-white font-black text-xs py-2.5 rounded-2xl shadow-sm transition">
+                            الكل
+                        </button>
+                        <button type="button" id="log-filter-doses" onclick="setLogsFilter('doses')" class="log-filter-btn bg-slate-100 text-slate-700 hover:bg-slate-200 font-black text-xs py-2.5 rounded-2xl transition">
+                            💊 الجرعات السابقة
+                        </button>
+                        <button type="button" id="log-filter-appointments" onclick="setLogsFilter('appointments')" class="log-filter-btn bg-slate-100 text-slate-700 hover:bg-slate-200 font-black text-xs py-2.5 rounded-2xl transition">
+                            🏥 المواعيد
+                        </button>
+                    </div>
+                </div>
+
+                <!-- قائمة السجلات المعروضة -->
+                <div id="logs-list" class="space-y-3"></div>
+            </section>
+
+            <!-- ==================== 4. شاشة العائلة والإعدادات والواتساب ==================== -->
+            <section id="tab-settings" class="hidden space-y-5">
+                <!-- إدارة أفراد العائلة -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">
+                            <span>👨‍👩‍👧‍👦</span> أفراد العائلة
+                        </h2>
+                        <button type="button" onclick="openProfileModal()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-black px-3.5 py-2 rounded-xl shadow-sm transition">
+                            + إضافة فرد
+                        </button>
+                    </div>
+                    <div id="profiles-management-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- إعدادات رقم الواتساب -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 space-y-4">
+                    <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">
+                        <span>📱</span> إعدادات الواتساب للوالدين
+                    </h2>
+                    <p class="text-xs sm:text-sm font-bold text-slate-500 leading-relaxed">
+                        احفظ رقم الواتساب العام للعائلة (أو خصص رقماً لكل فرد عند إضافة/تعديل الفرد) لإرسال رسالة المكافأة السرية فوراً عبر واتساب.
+                    </p>
+                    <form id="settings-form" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">رقم واتساب الوالدين الافتراضي (مع رمز الدولة)</label>
+                            <input type="tel" id="parent-phone" dir="ltr" placeholder="966500000000" class="w-full p-3.5 text-lg font-bold text-left bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-600 focus:outline-none" />
+                            <p class="text-xs font-bold text-slate-400 mt-1">أدخل الأرقام فقط مع رمز الدولة (مثال: 966551234567)</p>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-lg font-black py-3.5 rounded-2xl shadow-md transition">
+                            حفظ رقم الواتساب 💾
+                        </button>
+                    </form>
+                </div>
+
+                <!-- أدوات الاختبار وإعادة الضبط -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 space-y-3">
+                    <h3 class="text-lg font-black text-slate-800">أدوات الاختبار والبيانات</h3>
+                    <button type="button" onclick="triggerAlarmTest()" class="w-full bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-950 text-base font-black py-3.5 rounded-2xl shadow-sm transition">
+                        🔊 تجربة المنبه الصوتي العالي
+                    </button>
+                    <button type="button" onclick="requestSystemNotificationPermission()" class="w-full bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-900 text-sm font-black py-3 rounded-2xl transition">
+                        🔔 تفعيل إشعارات الجوال (iOS / Android)
+                    </button>
+                    <button type="button" onclick="openSecretRewardPreview()" class="w-full bg-pink-100 hover:bg-pink-200 active:scale-95 text-pink-900 text-base font-black py-3.5 rounded-2xl shadow-sm transition">
+                        🎁 تجربة نافذة المكافأة السرية (واتساب)
+                    </button>
+                    <button type="button" onclick="resetActiveProfileProgress()" class="w-full bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 text-sm font-black py-3 rounded-2xl transition">
+                        🔄 تصفير نجوم وعداد الجرعات للفرد النشط
+                    </button>
+                    <button type="button" onclick="resetAllAppData()" class="w-full bg-slate-100 hover:bg-rose-100 active:scale-95 text-slate-700 hover:text-rose-700 text-sm font-black py-3 rounded-2xl transition">
+                        ⚠️ إعادة ضبط جميع بيانات التطبيق بالكامل
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- شريط التنقل السفلي -->
+        <nav class="bg-white border-t border-slate-200 px-1 py-2 safe-bottom flex justify-around items-center shrink-0 z-20">
+            <button type="button" id="nav-today" onclick="switchTab('today')" class="nav-btn flex flex-col items-center py-1.5 px-2.5 rounded-2xl text-indigo-600 bg-indigo-50 font-black text-[11px] transition">
+                <span class="text-xl mb-0.5">🏠</span>
+                <span>اليوم</span>
+            </button>
+            <button type="button" id="nav-meds" onclick="switchTab('meds')" class="nav-btn flex flex-col items-center py-1.5 px-2.5 rounded-2xl text-slate-500 hover:text-indigo-600 font-bold text-[11px] transition">
+                <span class="text-xl mb-0.5">💊</span>
+                <span>الأدوية</span>
+            </button>
+            <button type="button" id="nav-appointments" onclick="switchTab('appointments')" class="nav-btn flex flex-col items-center py-1.5 px-2.5 rounded-2xl text-slate-500 hover:text-indigo-600 font-bold text-[11px] transition">
+                <span class="text-xl mb-0.5">🏥</span>
+                <span>المواعيد</span>
+            </button>
+            <button type="button" id="nav-logs" onclick="switchTab('logs')" class="nav-btn flex flex-col items-center py-1.5 px-2.5 rounded-2xl text-slate-500 hover:text-indigo-600 font-bold text-[11px] transition">
+                <span class="text-xl mb-0.5">📜</span>
+                <span>السجلات</span>
+            </button>
+            <button type="button" id="nav-settings" onclick="switchTab('settings')" class="nav-btn flex flex-col items-center py-1.5 px-2.5 rounded-2xl text-slate-500 hover:text-indigo-600 font-bold text-[11px] transition">
+                <span class="text-xl mb-0.5">👨‍👩‍👧‍👦</span>
+                <span>العائلة</span>
+            </button>
+        </nav>
+
+        <!-- ==================== النوافذ المنبثقة (Modals) ==================== -->
+
+        <!-- نافذة إضافة / تعديل فرد في العائلة -->
+        <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex justify-center items-center p-4 overflow-y-auto">
+            <div class="bg-white w-full max-w-sm rounded-[2rem] p-5 sm:p-6 shadow-2xl border-4 border-indigo-200 my-auto max-h-[92vh] overflow-y-auto no-scrollbar">
+                <h2 id="profile-modal-title" class="text-xl font-black text-indigo-950 mb-4 text-center">إضافة فرد جديد للعائلة 👨‍👩‍👧‍👦</h2>
+                <form id="profile-form" class="space-y-3.5">
+                    <input type="hidden" id="editing-profile-id" value="" />
+                    <div>
+                        <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">الاسم الكامل</label>
+                        <input type="text" id="profile-name-input" required placeholder="مثال: سارة أحمد العلي" class="w-full p-3 text-sm sm:text-base font-bold bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-indigo-500 focus:outline-none" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">تاريخ الميلاد</label>
+                            <input type="date" id="profile-dob-input" onchange="updateFormAgePreview()" class="w-full p-2.5 text-xs sm:text-sm font-bold bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-indigo-500 focus:outline-none" />
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">العمر المحسوب</label>
+                            <div id="profile-age-preview" class="w-full p-2.5 text-xs sm:text-sm font-black bg-indigo-50 border-2 border-indigo-100 text-indigo-800 rounded-2xl text-center">
+                                غير محدد
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">رقم السجل (الهوية / الملف الطبي)</label>
+                        <input type="text" id="profile-record-input" placeholder="مثال: 1098765432 أو MED-004" class="w-full p-3 text-sm sm:text-base font-bold bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-indigo-500 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">رقم واتساب خاص بهذا الفرد/الوالد (اختياري)</label>
+                        <input type="tel" id="profile-phone-input" dir="ltr" placeholder="966500000000" class="w-full p-3 text-sm sm:text-base font-bold text-left bg-sky-50 border-2 border-sky-200 rounded-2xl focus:border-indigo-500 focus:outline-none" />
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-xs sm:text-sm font-bold text-slate-700">الأيقونة الشخصية أو صورة مخصصة</label>
+                            <button type="button" id="clear-custom-photo-btn" onclick="clearCustomPhoto()" class="hidden text-[11px] font-black text-rose-600 hover:underline">
+                                العودة للأيقونة ↩️
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-3 mb-2.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
+                            <div id="profile-media-preview" class="w-12 h-12 rounded-2xl bg-indigo-100 border-2 border-indigo-300 flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                                👦
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <label for="profile-photo-file" class="inline-block bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-black px-3 py-2 rounded-xl cursor-pointer transition">
+                                    📷 رفع صورة من الجهاز
+                                </label>
+                                <input type="file" id="profile-photo-file" accept="image/*" onchange="handleProfilePhotoUpload(event)" class="hidden" />
+                                <p class="text-[10px] font-bold text-slate-400 mt-1">أو اختر أيقونة تعبيرية/رمزية بالأسفل</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1.5" id="avatar-picker">
+                            <button type="button" data-avatar="👦" onclick="selectAvatar('👦', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-indigo-100 border-2 border-indigo-500">👦</button>
+                            <button type="button" data-avatar="👧" onclick="selectAvatar('👧', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">👧</button>
+                            <button type="button" data-avatar="👶" onclick="selectAvatar('👶', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">👶</button>
+                            <button type="button" data-avatar="👨" onclick="selectAvatar('👨', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">👨</button>
+                            <button type="button" data-avatar="👩" onclick="selectAvatar('👩', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">👩</button>
+                            <button type="button" data-avatar="👴" onclick="selectAvatar('👴', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">👴</button>
+                            <button type="button" data-avatar="👵" onclick="selectAvatar('👵', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">👵</button>
+                            <button type="button" data-avatar="🦸‍♂️" onclick="selectAvatar('🦸‍♂️', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">🦸‍♂️</button>
+                            <button type="button" data-avatar="🦸‍♀️" onclick="selectAvatar('🦸‍♀️', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">🦸‍♀️</button>
+                            <button type="button" data-avatar="🧸" onclick="selectAvatar('🧸', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">🧸</button>
+                            <button type="button" data-avatar="🌟" onclick="selectAvatar('🌟', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">🌟</button>
+                            <button type="button" data-avatar="🩺" onclick="selectAvatar('🩺', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">🩺</button>
+                            <button type="button" data-avatar="🦁" onclick="selectAvatar('🦁', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">🦁</button>
+                            <button type="button" data-avatar="🐼" onclick="selectAvatar('🐼', this)" class="avatar-opt text-2xl p-2 rounded-xl bg-slate-100 border-2 border-transparent">🐼</button>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-base font-black py-3 rounded-2xl shadow-md transition">حفظ ✅</button>
+                        <button type="button" onclick="closeProfileModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-base font-black py-3 rounded-2xl transition">إلغاء</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- نافذة المكافأة العادية (+10 نجوم) -->
+        <div id="reward-modal" class="hidden fixed inset-0 z-50 bg-indigo-900/80 backdrop-blur-sm flex justify-center items-center p-5">
+            <div class="bg-white w-full max-w-sm rounded-[2rem] p-6 text-center shadow-2xl border-4 border-yellow-300">
+                <div class="text-7xl mb-3 animate-bounce-slow">🏆</div>
+                <h2 class="text-3xl font-black text-purple-700 mb-1">أحسنت يا بطل!</h2>
+                <p id="reward-msg" class="text-base font-bold text-slate-600 mb-1"></p>
+                <p id="reward-next-time-msg" class="text-xs font-black text-emerald-700 bg-emerald-50 inline-block px-3 py-1 rounded-full mb-4"></p>
+
+                <div class="bg-amber-100 border-2 border-amber-300 rounded-2xl p-3 mb-5">
+                    <p class="text-xs font-black text-amber-800">المكافأة المكتسبة</p>
+                    <p class="text-2xl font-black text-amber-600 mt-0.5">+10 نجوم 🌟</p>
+                </div>
+
+                <button type="button" onclick="closeRewardModal()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:opacity-95 active:scale-95 text-white text-xl font-black py-3.5 rounded-2xl shadow-lg transition">
+                    رائع! متابعة 🚀
+                </button>
+            </div>
+        </div>
+
+        <!-- نافذة المكافأة الكبرى السرية (كل 3 جرعات) -->
+        <div id="big-reward-modal" class="hidden fixed inset-0 z-50 bg-purple-950/85 backdrop-blur-md flex justify-center items-center p-5">
+            <div class="bg-gradient-to-b from-white to-amber-50 w-full max-w-sm rounded-[2rem] p-6 text-center shadow-2xl border-4 border-pink-400">
+                <div class="text-7xl mb-2 animate-bounce-slow">🎁</div>
+                <h2 class="text-2xl font-black text-pink-600 mb-1">مفاجأة البطل الكبرى! 🎁</h2>
+                <p id="big-reward-sub" class="text-xs font-bold text-slate-600 mb-3">أتممت 3 جرعات بنجاح! هذه هديتك السرية:</p>
+
+                <div class="bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-200 border-2 border-amber-400 rounded-2xl p-4 mb-3 shadow-inner">
+                    <p id="secret-reward-text" class="text-xl font-black text-indigo-950">آيس كريم من اختيارك 🍦</p>
+                </div>
+
+                <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 mb-4">
+                    <p class="text-xs font-black text-rose-700 leading-relaxed">
+                        ⚠️ مفاجأة من التطبيق! أرسلها للوالدين عبر واتساب لتوفير المكافأة للبطل
+                    </p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <button type="button" onclick="sendBigRewardWhatsApp()" class="w-full bg-green-600 hover:bg-green-700 active:scale-95 text-white text-base font-black py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2">
+                        <span>إرسال للوالدين عبر واتساب 📱</span>
+                    </button>
+                    <button type="button" onclick="copyBigRewardText()" class="w-full bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 text-sm font-black py-3 rounded-2xl transition">
+                        نسخ نص المكافأة 📋
+                    </button>
+                    <button type="button" onclick="closeBigRewardModal()" class="w-full bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 text-sm font-black py-2.5 rounded-2xl transition">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة المنبه الكاملة -->
+        <div id="alarm-modal" class="hidden fixed inset-0 z-50 bg-gradient-to-b from-rose-500 to-red-600 text-white flex flex-col justify-between items-center p-6 text-center">
+            <div class="mt-6">
+                <span class="inline-block bg-white/25 px-4 py-1.5 rounded-full text-base font-extrabold mb-4">⏰ حان وقت الدواء!</span>
+                <div class="w-28 h-28 bg-white text-rose-600 rounded-full flex items-center justify-center text-6xl mx-auto shadow-2xl alarm-pulse mb-5">
+                    💊
+                </div>
+                <p id="alarm-profile-name" class="text-lg font-black text-amber-200 mb-1"></p>
+                <h2 id="alarm-med-name" class="text-3xl sm:text-4xl font-black mb-2">اسم الدواء</h2>
+                <p id="alarm-med-dose" class="text-xl font-bold text-rose-100">الجرعة المطلوبة</p>
+                <p id="alarm-med-notes" class="text-sm font-bold text-rose-100/90 mt-2"></p>
+            </div>
+
+            <div class="w-full max-w-sm space-y-3 mb-4">
+                <button type="button" onclick="confirmAlarmTaken()" class="w-full bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xl font-black py-4 rounded-3xl shadow-xl border-4 border-white/40 transition">
+                    أخذت الدواء 🌟
+                </button>
+                <button type="button" onclick="snoozeAlarm()" class="w-full bg-amber-300 hover:bg-amber-400 active:scale-95 text-indigo-950 text-lg font-black py-3.5 rounded-3xl shadow-lg transition">
+                    تأجيل 10 دقائق ⏰
+                </button>
+                <button type="button" onclick="stopAlarm()" class="w-full bg-white/20 hover:bg-white/30 text-white text-base font-bold py-3 rounded-2xl transition">
+                    إيقاف الصوت 🔇
+                </button>
+            </div>
+        </div>
+
+        <!-- إشعار منبثق (Toast) -->
+        <div id="toast" class="hidden fixed top-20 left-1/2 transform -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 transition-all max-w-[90%] text-center">
+            <span id="toast-msg"></span>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== 1. الحالة الافتراضية والبيانات ====================
+        const futureDateObj = new Date();
+        futureDateObj.setDate(futureDateObj.getDate() + 2);
+        const defaultAptDate = futureDateObj.toISOString().split('T')[0];
+
+        const DEFAULT_PROFILES = [
+            {
+                id: 1,
+                name: 'سارة أحمد',
+                avatar: '👧',
+                customPhoto: '',
+                birthDate: '2018-05-14',
+                recordNumber: 'REC-1001',
+                phone: '',
+                stars: 20,
+                dosesCount: 2,
+                medications: [
+                    {
+                        id: 101,
+                        name: 'شراب الخافض للحرارة',
+                        dose: 'ملعقة 5 مل',
+                        time: '08:00',
+                        intervalHours: 8,
+                        notes: 'بعد الأكل ويُرجّ جيداً',
+                        lastTaken: null,
+                        status: 'pending',
+                        snoozeUntil: null,
+                        lastTriggeredMinuteKey: null
+                    },
+                    {
+                        id: 102,
+                        name: 'فيتامين د',
+                        dose: 'قطرة واحدة',
+                        time: '14:00',
+                        intervalHours: 24,
+                        notes: 'صباحاً أو ظهراً مع الحليب',
+                        lastTaken: null,
+                        status: 'pending',
+                        snoozeUntil: null,
+                        lastTriggeredMinuteKey: null
+                    }
+                ],
+                appointments: [
+                    {
+                        id: 201,
+                        clinic: 'عيادة الأطفال - د. سلمى',
+                        date: defaultAptDate,
+                        time: '10:30',
+                        notes: 'متابعة النمو وإحضار كرت التطعيمات'
+                    }
+                ]
+            },
+            {
+                id: 2,
+                name: 'عمر أحمد',
+                avatar: '👦',
+                customPhoto: '',
+                birthDate: '2016-09-22',
+                recordNumber: 'REC-1002',
+                phone: '',
+                stars: 10,
+                dosesCount: 0,
+                medications: [
+                    {
+                        id: 103,
+                        name: 'مضاد حيوي',
+                        dose: 'ملعقة 5 مل',
+                        time: '12:00',
+                        intervalHours: 12,
+                        notes: 'يُحفظ في الثلاجة بعد التحضير',
+                        lastTaken: null,
+                        status: 'pending',
+                        snoozeUntil: null,
+                        lastTriggeredMinuteKey: null
+                    }
+                ],
+                appointments: []
+            }
+        ];
+
+        const SECRET_REWARDS = [
+            'آيس كريم من اختيارك 🍦',
+            '30 دقيقة إضافية للعب 🎮',
+            'اختيار فيلم العائلة الليلة 🎬',
+            'وجبة مفضلة من اختيارك 🍕',
+            'رحلة للملاهي أو الحديقة 🎡',
+            'قصة إضافية قبل النوم 📖',
+            'لعبة صغيرة أو ملصقات مميزة 🧸'
+        ];
+
+        function safeParse(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (err) {
+                return fallback;
+            }
+        }
+
+        // ترحيل البيانات السابقة بسلاسة لضمان عملها مع هيكل العائلة
+        function migrateOrLoadProfiles() {
+            const existingFamily = safeParse('med_hero_family_profiles', null);
+            if (Array.isArray(existingFamily) && existingFamily.length > 0) {
+                return existingFamily.map((p, idx) => ({
+                    id: p.id || (idx + 1),
+                    name: p.name || `فرد ${idx + 1}`,
+                    avatar: p.avatar || '👦',
+                    customPhoto: p.customPhoto || '',
+                    birthDate: p.birthDate || '',
+                    recordNumber: p.recordNumber || '',
+                    phone: p.phone || '',
+                    stars: Number(p.stars) || 0,
+                    dosesCount: Number(p.dosesCount) || 0,
+                    medications: Array.isArray(p.medications) ? p.medications.map((m, mIdx) => ({
+                        id: m.id || (Date.now() + mIdx),
+                        name: m.name || 'دواء',
+                        dose: m.dose || 'جرعة واحدة',
+                        time: m.time || '08:00',
+                        intervalHours: Number(m.intervalHours) || 24,
+                        notes: m.notes || '',
+                        lastTaken: m.lastTaken || null,
+                        status: m.status === 'taken' ? 'taken' : 'pending',
+                        snoozeUntil: m.snoozeUntil || null,
+                        lastTriggeredMinuteKey: m.lastTriggeredMinuteKey || null
+                    })) : [],
+                    appointments: Array.isArray(p.appointments) ? p.appointments : [],
+                    doseHistory: Array.isArray(p.doseHistory) ? p.doseHistory : []
+                }));
+            }
+
+            // محاولة ترحيل المفاتيح القديمة إن وُجدت
+            const legacyMeds = safeParse('med_hero_meds', null);
+            const legacyApts = safeParse('med_hero_apts', null);
+            const legacyStars = Number(localStorage.getItem('med_hero_stars') || 0);
+            const legacyDoses = Number(localStorage.getItem('med_hero_doses') || 0);
+            if (Array.isArray(legacyMeds) || Array.isArray(legacyApts) || legacyStars > 0 || legacyDoses > 0) {
+                return [{
+                    id: 1,
+                    name: 'البطل',
+                    avatar: '🦸‍♂️',
+                    customPhoto: '',
+                    birthDate: '',
+                    recordNumber: '',
+                    phone: '',
+                    stars: legacyStars,
+                    dosesCount: legacyDoses,
+                    medications: Array.isArray(legacyMeds) ? legacyMeds : [],
+                    appointments: Array.isArray(legacyApts) ? legacyApts : []
+                }];
+            }
+
+            return JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+        }
+
+        let profiles = migrateOrLoadProfiles();
+        let activeProfileId = Number(localStorage.getItem('med_hero_active_profile_id')) || profiles[0].id;
+        if (!profiles.some(p => p.id === activeProfileId)) {
+            activeProfileId = profiles[0].id;
+        }
+
+        let settings = safeParse('med_hero_settings', { parentPhone: '' });
+        if (!settings || typeof settings !== 'object') settings = { parentPhone: '' };
+
+        let selectedAvatar = '👦';
+        let selectedCustomPhoto = '';
+        let currentSecretReward = SECRET_REWARDS[0];
+        let activeAlarmContext = null; // { profileId, medId }
+        let alarmAudioCtx = null;
+        let alarmInterval = null;
+        let toastTimeout = null;
+        let currentLogsFilter = 'all'; // 'all' | 'doses' | 'appointments'
+
+        function getActiveProfile() {
+            const found = profiles.find(p => p.id === activeProfileId);
+            if (found) {
+                if (!Array.isArray(found.doseHistory)) found.doseHistory = [];
+                if (!Array.isArray(found.appointments)) found.appointments = [];
+                if (!Array.isArray(found.medications)) found.medications = [];
+                return found;
+            }
+            activeProfileId = profiles[0].id;
+            if (!Array.isArray(profiles[0].doseHistory)) profiles[0].doseHistory = [];
+            return profiles[0];
+        }
+
+        function saveAllData() {
+            try {
+                localStorage.setItem('med_hero_family_profiles', JSON.stringify(profiles));
+                localStorage.setItem('med_hero_active_profile_id', String(activeProfileId));
+                localStorage.setItem('med_hero_settings', JSON.stringify(settings));
+            } catch (err) {
+                showToast('⚠️ تعذر حفظ البيانات في المتصفح (قد يكون حجم الصورة كبيراً)');
+            }
+        }
+
+        // ==================== 2. الأدوات المساعدة (الوقت والعمر والتنسيق والإشعارات) ====================
+        function calculateAgeYears(birthDateStr) {
+            if (!birthDateStr) return null;
+            const parts = birthDateStr.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+            const [year, month, day] = parts;
+            const dob = new Date(year, month - 1, day);
+            if (Number.isNaN(dob.getTime())) return null;
+
+            const today = new Date();
+            let age = today.getFullYear() - dob.getFullYear();
+            const monthDiff = today.getMonth() - dob.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+                age--;
+            }
+            return age < 0 ? 0 : age;
+        }
+
+        function formatAgeLabel(birthDateStr) {
+            const age = calculateAgeYears(birthDateStr);
+            if (age === null) return 'العمر غير محدد';
+            if (age === 0) return 'أقل من سنة';
+            if (age === 1) return 'سنة واحدة';
+            if (age === 2) return 'سنتان';
+            if (age >= 3 && age <= 10) return `${age} سنوات`;
+            return `${age} سنة`;
+        }
+
+        function renderProfileAvatarHtml(profile, sizeClass = 'w-11 h-11 text-2xl rounded-2xl') {
+            if (profile && profile.customPhoto) {
+                return `<img src="${profile.customPhoto}" alt="${profile.name}" class="${sizeClass} object-cover shrink-0 border-2 border-indigo-200" />`;
+            }
+            const icon = (profile && profile.avatar) ? profile.avatar : '👦';
+            return `<span class="${sizeClass} bg-indigo-50 flex items-center justify-center shrink-0 border border-indigo-100">${icon}</span>`;
+        }
+
+        function updateFormAgePreview() {
+            const dobVal = document.getElementById('profile-dob-input').value;
+            const previewEl = document.getElementById('profile-age-preview');
+            previewEl.textContent = formatAgeLabel(dobVal);
+        }
+
+        function updateFormMediaPreview() {
+            const previewEl = document.getElementById('profile-media-preview');
+            const clearBtn = document.getElementById('clear-custom-photo-btn');
+            if (selectedCustomPhoto) {
+                previewEl.innerHTML = `<img src="${selectedCustomPhoto}" alt="صورة شخصية" class="w-full h-full object-cover" />`;
+                clearBtn.classList.remove('hidden');
+            } else {
+                previewEl.innerHTML = `<span>${selectedAvatar}</span>`;
+                clearBtn.classList.add('hidden');
+            }
+        }
+
+        function handleProfilePhotoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('⚠️ يرجى اختيار ملف صورة صالح');
+                return;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('⚠️ حجم الصورة كبير، يُفضل أقل من 2 ميجابايت');
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                selectedCustomPhoto = e.target.result || '';
+                updateFormMediaPreview();
+                showToast('📷 تم تحميل الصورة الشخصية');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearCustomPhoto() {
+            selectedCustomPhoto = '';
+            const fileInput = document.getElementById('profile-photo-file');
+            if (fileInput) fileInput.value = '';
+            updateFormMediaPreview();
+        }
+
+        // تصغير الصورة تلقائياً لضمان حفظها بسلاسة في ذاكرة الجوال (iOS / Android)
+        function compressImageDataUrl(dataUrl, maxSize = 280, quality = 0.82) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    const ratio = Math.min(maxSize / img.width, maxSize / img.height, 1);
+                    const width = Math.max(1, Math.round(img.width * ratio));
+                    const height = Math.max(1, Math.round(img.height * ratio));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) {
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                        return;
+                    }
+                    resolve(dataUrl);
+                };
+                img.onerror = function() {
+                    resolve(dataUrl);
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        function handleProfilePhotoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('⚠️ يرجى اختيار ملف صورة صالح');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const rawUrl = e.target.result || '';
+                selectedCustomPhoto = rawUrl ? await compressImageDataUrl(rawUrl) : '';
+                updateFormMediaPreview();
+                showToast('📷 تم تحميل الصورة الشخصية');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function requestSystemNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('ℹ️ المتصفح يدعم التنبيه الصوتي والنافذة المباشرة داخل التطبيق');
+                return;
+            }
+            if (Notification.permission === 'granted') {
+                showToast('🔔 إشعارات الجهاز مفعّلة بالفعل');
+                return;
+            }
+            Notification.requestPermission().then(perm => {
+                if (perm === 'granted') {
+                    showToast('✅ تم تفعيل إشعارات الجهاز بنجاح');
+                } else {
+                    showToast('ℹ️ تم الإبقاء على التنبيه الصوتي داخل التطبيق');
+                }
+            }).catch(() => {
+                showToast('ℹ️ تم الإبقاء على التنبيه الصوتي داخل التطبيق');
+            });
+        }
+
+        function sendSystemNotification(title, body) {
+            try {
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification(title, { body, tag: 'med-hero-alarm' });
+                }
+            } catch (e) {
+                // تجاهل في حال عدم السماح من النظام
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.textContent = message;
+            toast.classList.remove('hidden');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function formatTime12(time24) {
+            if (!time24 || !time24.includes(':')) return '--:--';
+            const [hStr, mStr] = time24.split(':');
+            const h = parseInt(hStr, 10);
+            const m = parseInt(mStr, 10);
+            if (Number.isNaN(h) || Number.isNaN(m)) return time24;
+            const period = h >= 12 ? 'م' : 'ص';
+            const h12 = h % 12 === 0 ? 12 : h % 12;
+            return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+        }
+
+        function getCurrentHHMM(dateObj = new Date()) {
+            return `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+        }
+
+        /**
+         * يحسب وقت الجرعة القادمة بناءً على وقت مرجعي (عادة وقت أخذ الجرعة الفعلي) + عدد الساعات
+         */
+        function calculateNextDoseTime(baseTimeHHMM, intervalHours) {
+            const interval = Number(intervalHours) || 24;
+            const [hStr, mStr] = (baseTimeHHMM || '08:00').split(':');
+            const baseH = parseInt(hStr, 10) || 0;
+            const baseM = parseInt(mStr, 10) || 0;
+            const totalMinutes = (baseH * 60 + baseM + interval * 60) % (24 * 60);
+            const nextH = Math.floor(totalMinutes / 60);
+            const nextM = totalMinutes % 60;
+            return `${String(nextH).padStart(2, '0')}:${String(nextM).padStart(2, '0')}`;
+        }
+
+        function getTargetWhatsAppPhone(profile) {
+            const memberPhone = (profile && profile.phone ? profile.phone : '').replace(/[^0-9]/g, '');
+            const sharedPhone = (settings && settings.parentPhone ? settings.parentPhone : '').replace(/[^0-9]/g, '');
+            return memberPhone || sharedPhone;
+        }
+
+        function openWhatsAppMessage(text, profile) {
+            const encoded = encodeURIComponent(text);
+            const phone = getTargetWhatsAppPhone(profile);
+            const url = phone
+                ? `https://wa.me/${phone}?text=${encoded}`
+                : `https://wa.me/?text=${encoded}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        // ==================== 3. نظام الصوت العالي والمنبه التلقائي (Web Audio API) ====================
+        function unlockAudioContext() {
+            try {
+                if (!alarmAudioCtx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    alarmAudioCtx = new AudioCtx();
+                }
+                if (alarmAudioCtx.state === 'suspended') {
+                    alarmAudioCtx.resume();
+                }
+                const badge = document.getElementById('audio-status-badge');
+                if (badge) {
+                    badge.textContent = '🔔 التنبيه التلقائي نشط';
+                    badge.className = 'text-[11px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full';
+                }
+            } catch (e) {
+                // تجاهل في حال عدم دعم المتصفح
+            }
+        }
+
+        document.addEventListener('click', unlockAudioContext, { once: false });
+
+        function playLoudAlarmTone() {
+            try {
+                if (!alarmAudioCtx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    alarmAudioCtx = new AudioCtx();
+                }
+                if (alarmAudioCtx.state === 'suspended') {
+                    alarmAudioCtx.resume();
+                }
+                const now = alarmAudioCtx.currentTime;
+
+                // نغمة منبه مزدوجة عالية الوضوح
+                [0, 0.22].forEach((offset, idx) => {
+                    const osc = alarmAudioCtx.createOscillator();
+                    const gain = alarmAudioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(idx === 0 ? 880 : 1174.66, now + offset);
+
+                    gain.gain.setValueAtTime(0.001, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.65, now + offset + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.19);
+
+                    osc.connect(gain);
+                    gain.connect(alarmAudioCtx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.2);
+                });
+            } catch (e) {
+                // تجاهل إذا لم يتم فتح الصوت بعد
+            }
+        }
+
+        function openAlarmForMed(profile, med) {
+            activeAlarmContext = { profileId: profile.id, medId: med.id };
+            const ageText = profile.birthDate ? ` (${formatAgeLabel(profile.birthDate)})` : '';
+            document.getElementById('alarm-profile-name').textContent = `${profile.avatar || '👤'} ${profile.name}${ageText}`;
+            document.getElementById('alarm-med-name').textContent = med.name;
+            document.getElementById('alarm-med-dose').textContent = `الجرعة: ${med.dose}`;
+            document.getElementById('alarm-med-notes').textContent = med.notes ? `📝 ملاحظة: ${med.notes}` : '';
+            document.getElementById('alarm-modal').classList.remove('hidden');
+
+            if (navigator.vibrate) {
+                try { navigator.vibrate([400, 200, 400, 200, 600]); } catch (e) {}
+            }
+            sendSystemNotification(`⏰ حان وقت الدواء (${profile.name})`, `${med.name} — الجرعة: ${med.dose}`);
+
+            playLoudAlarmTone();
+            if (alarmInterval) clearInterval(alarmInterval);
+            alarmInterval = setInterval(playLoudAlarmTone, 1100);
+        }
+
+        function triggerAlarmTest() {
+            unlockAudioContext();
+            const profile = getActiveProfile();
+            const sampleMed = profile.medications.find(m => m.status !== 'taken') ||
+                profile.medications[0] || {
+                    id: null,
+                    name: 'شراب الفيتامين',
+                    dose: 'ملعقة 5 مل',
+                    notes: 'بعد الإفطار'
+                };
+            openAlarmForMed(profile, sampleMed);
+        }
+
+        function stopAlarm() {
+            if (alarmInterval) {
+                clearInterval(alarmInterval);
+                alarmInterval = null;
+            }
+            document.getElementById('alarm-modal').classList.add('hidden');
+        }
+
+        function confirmAlarmTaken() {
+            const ctx = activeAlarmContext;
+            stopAlarm();
+            if (ctx && ctx.medId !== null) {
+                if (activeProfileId !== ctx.profileId) {
+                    activeProfileId = ctx.profileId;
+                }
+                markAsTaken(ctx.medId);
+            } else {
+                const profile = getActiveProfile();
+                profile.stars += 10;
+                profile.dosesCount += 1;
+                saveAllData();
+                renderAll();
+                if (profile.dosesCount % 3 === 0) {
+                    showBigRewardModal();
+                } else {
+                    showNormalRewardModal('جرعة تجريبية', null);
+                }
+            }
+            activeAlarmContext = null;
+        }
+
+        function snoozeAlarm() {
+            const ctx = activeAlarmContext;
+            stopAlarm();
+            if (ctx && ctx.medId !== null) {
+                const p = profiles.find(item => item.id === ctx.profileId);
+                const m = p ? p.medications.find(item => item.id === ctx.medId) : null;
+                if (m) {
+                    m.snoozeUntil = Date.now() + 10 * 60 * 1000;
+                    saveAllData();
+                    renderAll();
+                }
+            }
+            activeAlarmContext = null;
+            showToast('⏰ تم تأجيل المنبه 10 دقائق');
+        }
+
+        // فحص تلقائي كل 15 ثانية لحلول موعد الدواء أو انتهاء التأجيل (10 دقائق)
+        function checkScheduledAlarms() {
+            const alarmModalVisible = !document.getElementById('alarm-modal').classList.contains('hidden');
+            if (alarmModalVisible) return;
+
+            const now = new Date();
+            const nowMs = now.getTime();
+            const currentHHMM = getCurrentHHMM(now);
+            const minuteKey = `${now.toISOString().split('T')[0]}_${currentHHMM}`;
+
+            for (const profile of profiles) {
+                for (const med of profile.medications) {
+                    if (med.status === 'taken') continue;
+
+                    // تحقق من انتهاء فترة التأجيل (+10 دقائق)
+                    if (med.snoozeUntil && nowMs >= med.snoozeUntil) {
+                        med.snoozeUntil = null;
+                        med.lastTriggeredMinuteKey = minuteKey;
+                        saveAllData();
+                        openAlarmForMed(profile, med);
+                        return;
+                    }
+
+                    // تحقق من تطابق الوقت المجدول بالدقيقة
+                    if (!med.snoozeUntil && med.time === currentHHMM && med.lastTriggeredMinuteKey !== minuteKey) {
+                        med.lastTriggeredMinuteKey = minuteKey;
+                        saveAllData();
+                        openAlarmForMed(profile, med);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // ==================== 4. التنقل وتبديل الملفات الشخصية ====================
+        function switchTab(tabName) {
+            const sections = ['today', 'meds', 'appointments', 'logs', 'settings'];
+            sections.forEach(sec => {
+                const el = document.getElementById(`tab-${sec}`);
+                const nav = document.getElementById(`nav-${sec}`);
+                if (!el || !nav) return;
+                if (sec === tabName) {
+                    el.classList.remove('hidden');
+                    nav.classList.remove('text-slate-500', 'font-bold');
+                    nav.classList.add('text-indigo-600', 'bg-indigo-50', 'font-black');
+                } else {
+                    el.classList.add('hidden');
+                    nav.classList.add('text-slate-500', 'font-bold');
+                    nav.classList.remove('text-indigo-600', 'bg-indigo-50', 'font-black');
+                }
+            });
+            document.getElementById('main-content').scrollTop = 0;
+        }
+
+        function switchProfile(id) {
+            activeProfileId = Number(id);
+            cancelEditMed();
+            saveAllData();
+            renderAll();
+            const p = getActiveProfile();
+            showToast(`تم التبديل إلى ملف: ${p.avatar} ${p.name}`);
+        }
+
+        function openProfileModal(editId = null) {
+            const modal = document.getElementById('profile-modal');
+            const title = document.getElementById('profile-modal-title');
+            const editInput = document.getElementById('editing-profile-id');
+            const nameInput = document.getElementById('profile-name-input');
+            const dobInput = document.getElementById('profile-dob-input');
+            const recordInput = document.getElementById('profile-record-input');
+            const phoneInput = document.getElementById('profile-phone-input');
+            const fileInput = document.getElementById('profile-photo-file');
+            if (fileInput) fileInput.value = '';
+
+            if (editId !== null) {
+                const target = profiles.find(p => p.id === editId);
+                if (!target) return;
+                title.textContent = 'تعديل بيانات الفرد ✏️';
+                editInput.value = String(target.id);
+                nameInput.value = target.name || '';
+                dobInput.value = target.birthDate || '';
+                recordInput.value = target.recordNumber || '';
+                phoneInput.value = target.phone || '';
+                selectedCustomPhoto = target.customPhoto || '';
+                setAvatarPickerSelection(target.avatar || '👦');
+            } else {
+                title.textContent = 'إضافة فرد جديد للعائلة 👨‍👩‍👧‍👦';
+                editInput.value = '';
+                nameInput.value = '';
+                dobInput.value = '';
+                recordInput.value = '';
+                phoneInput.value = '';
+                selectedCustomPhoto = '';
+                setAvatarPickerSelection('👦');
+            }
+
+            updateFormAgePreview();
+            updateFormMediaPreview();
+            modal.classList.remove('hidden');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profile-modal').classList.add('hidden');
+        }
+
+        function setAvatarPickerSelection(emoji) {
+            selectedAvatar = emoji;
+            document.querySelectorAll('#avatar-picker .avatar-opt').forEach(btn => {
+                if (btn.dataset.avatar === emoji) {
+                    btn.classList.remove('bg-slate-100', 'border-transparent');
+                    btn.classList.add('bg-indigo-100', 'border-indigo-500');
+                } else {
+                    btn.classList.add('bg-slate-100', 'border-transparent');
+                    btn.classList.remove('bg-indigo-100', 'border-indigo-500');
+                }
+            });
+            updateFormMediaPreview();
+        }
+
+        function selectAvatar(emoji, btn) {
+            selectedAvatar = emoji;
+            document.querySelectorAll('#avatar-picker .avatar-opt').forEach(el => {
+                el.classList.remove('bg-indigo-100', 'border-indigo-500');
+                el.classList.add('bg-slate-100', 'border-transparent');
+            });
+            btn.classList.remove('bg-slate-100', 'border-transparent');
+            btn.classList.add('bg-indigo-100', 'border-indigo-500');
+            updateFormMediaPreview();
+        }
+
+        function deleteProfile(id) {
+            if (profiles.length <= 1) {
+                showToast('⚠️ يجب الإبقاء على فرد واحد على الأقل في العائلة');
+                return;
+            }
+            const target = profiles.find(p => p.id === id);
+            profiles = profiles.filter(p => p.id !== id);
+            if (activeProfileId === id) {
+                activeProfileId = profiles[0].id;
+            }
+            saveAllData();
+            renderAll();
+            showToast(`🗑️ تم حذف ملف (${target ? target.name : 'الفرد'})`);
+        }
+
+        // ==================== 5. إدارة الأدوية والمواعيد والجرعات ====================
+        function startEditMed(medId) {
+            const profile = getActiveProfile();
+            const med = profile.medications.find(m => m.id === medId);
+            if (!med) return;
+
+            document.getElementById('editing-med-id').value = String(med.id);
+            document.getElementById('med-name').value = med.name;
+            document.getElementById('med-dose').value = med.dose;
+            document.getElementById('med-time').value = med.time;
+            document.getElementById('med-interval').value = String(med.intervalHours || 24);
+            document.getElementById('med-notes').value = med.notes || '';
+
+            document.getElementById('med-form-title').innerHTML = '<span>✏️</span> تعديل بيانات الدواء';
+            document.getElementById('med-submit-btn').textContent = 'تحديث الدواء 💾';
+            document.getElementById('med-cancel-edit-btn').classList.remove('hidden');
+
+            switchTab('meds');
+            document.getElementById('med-name').focus();
+        }
+
+        function cancelEditMed() {
+            document.getElementById('editing-med-id').value = '';
+            const form = document.getElementById('add-med-form');
+            if (form) form.reset();
+            document.getElementById('med-time').value = '08:00';
+            document.getElementById('med-interval').value = '24';
+            document.getElementById('med-form-title').innerHTML = '<span>➕</span> إضافة دواء جديد';
+            document.getElementById('med-submit-btn').textContent = 'حفظ الدواء 🌟';
+            document.getElementById('med-cancel-edit-btn').classList.add('hidden');
+        }
+
+        function markAsTaken(medId) {
+            unlockAudioContext();
+            const profile = getActiveProfile();
+            const med = profile.medications.find(m => m.id === medId);
+            if (!med) return;
+
+            const now = new Date();
+            const takenHHMM = getCurrentHHMM(now);
+            const takenDateStr = now.toISOString().split('T')[0];
+            const interval = Number(med.intervalHours) || 24;
+            const computedNextHHMM = calculateNextDoseTime(takenHHMM, interval);
+
+            // تسجيل وقت الأخذ الفعلي وحساب الجرعة القادمة بناءً عليه
+            med.lastTaken = takenHHMM;
+            med.time = computedNextHHMM;
+            med.status = 'taken';
+            med.snoozeUntil = null;
+            med.lastTriggeredMinuteKey = null;
+
+            // تسجيل تفاصيل الجرعة في السجل التاريخي للفرد النشط
+            if (!Array.isArray(profile.doseHistory)) profile.doseHistory = [];
+            profile.doseHistory.unshift({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                medId: med.id,
+                medName: med.name,
+                dose: med.dose,
+                notes: med.notes || '',
+                takenTime: takenHHMM,
+                takenDate: takenDateStr,
+                nextDoseTime: computedNextHHMM,
+                intervalHours: interval,
+                timestamp: now.getTime()
+            });
+
+            profile.stars += 10;
+            profile.dosesCount += 1;
+
+            saveAllData();
+            renderAll();
+
+            if (profile.dosesCount % 3 === 0) {
+                showBigRewardModal(profile);
+            } else {
+                showNormalRewardModal(med.name, computedNextHHMM);
+            }
+        }
+
+        function resetMedStatus(medId) {
+            const profile = getActiveProfile();
+            const med = profile.medications.find(m => m.id === medId);
+            if (!med) return;
+            med.status = 'pending';
+            med.snoozeUntil = null;
+            saveAllData();
+            renderAll();
+            showToast('تمت إعادة الجرعة إلى قائمة الانتظار');
+        }
+
+        function snoozeMed(medId) {
+            unlockAudioContext();
+            const profile = getActiveProfile();
+            const med = profile.medications.find(m => m.id === medId);
+            if (!med) return;
+            med.snoozeUntil = Date.now() + 10 * 60 * 1000;
+            saveAllData();
+            renderAll();
+            showToast(`⏰ تم تأجيل (${med.name}) لمدة 10 دقائق`);
+        }
+
+        function deleteMed(medId) {
+            const profile = getActiveProfile();
+            profile.medications = profile.medications.filter(m => m.id !== medId);
+            if (document.getElementById('editing-med-id').value === String(medId)) {
+                cancelEditMed();
+            }
+            saveAllData();
+            renderAll();
+            showToast('🗑️ تم حذف الدواء');
+        }
+
+        function deleteAppointment(aptId) {
+            const profile = getActiveProfile();
+            profile.appointments = profile.appointments.filter(a => a.id !== aptId);
+            saveAllData();
+            renderAll();
+            showToast('🗑️ تم حذف الموعد');
+        }
+
+        function setLogsFilter(filterType) {
+            currentLogsFilter = filterType;
+            const buttons = {
+                all: document.getElementById('log-filter-all'),
+                doses: document.getElementById('log-filter-doses'),
+                appointments: document.getElementById('log-filter-appointments')
+            };
+
+            Object.keys(buttons).forEach(key => {
+                const btn = buttons[key];
+                if (!btn) return;
+                if (key === filterType) {
+                    btn.className = 'log-filter-btn bg-indigo-600 text-white font-black text-xs py-2.5 rounded-2xl shadow-sm transition';
+                } else {
+                    btn.className = 'log-filter-btn bg-slate-100 text-slate-700 hover:bg-slate-200 font-black text-xs py-2.5 rounded-2xl transition';
+                }
+            });
+
+            renderLogs();
+        }
+
+        function deleteDoseLogEntry(logId) {
+            const profile = getActiveProfile();
+            profile.doseHistory = (profile.doseHistory || []).filter(entry => entry.id !== logId);
+            saveAllData();
+            renderLogs();
+            showToast('🗑️ تم حذف سجل الجرعة');
+        }
+
+        function clearActiveProfileLogs() {
+            const profile = getActiveProfile();
+            if (currentLogsFilter === 'doses') {
+                profile.doseHistory = [];
+                showToast(`🗑️ تم مسح سجل الجرعات السابقة لـ (${profile.name})`);
+            } else if (currentLogsFilter === 'appointments') {
+                profile.appointments = [];
+                showToast(`🗑️ تم مسح سجل المواعيد لـ (${profile.name})`);
+            } else {
+                profile.doseHistory = [];
+                profile.appointments = [];
+                showToast(`🗑️ تم مسح جميع السجلات لـ (${profile.name})`);
+            }
+            saveAllData();
+            renderAll();
+        }
+
+        function resetActiveProfileProgress() {
+            const profile = getActiveProfile();
+            profile.stars = 0;
+            profile.dosesCount = 0;
+            profile.doseHistory = [];
+            profile.medications.forEach(m => {
+                m.status = 'pending';
+                m.lastTaken = null;
+                m.snoozeUntil = null;
+            });
+            saveAllData();
+            renderAll();
+            showToast(`🔄 تم تصفير تقدم (${profile.name})`);
+        }
+
+        function resetAllAppData() {
+            localStorage.removeItem('med_hero_family_profiles');
+            localStorage.removeItem('med_hero_active_profile_id');
+            localStorage.removeItem('med_hero_settings');
+            profiles = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+            activeProfileId = profiles[0].id;
+            settings = { parentPhone: '' };
+            saveAllData();
+            renderAll();
+            showToast('⚠️ تمت إعادة ضبط جميع بيانات التطبيق');
+        }
+
+        // ==================== 6. المكافآت والاحتفال والواتساب ====================
+        function fireConfetti(particleCount = 95) {
+            if (typeof confetti === 'function') {
+                try {
+                    confetti({
+                        particleCount,
+                        spread: 75,
+                        origin: { y: 0.6 }
+                    });
+                } catch (e) {
+                    // تجاهل أخطاء الكانفاس إن حدثت
+                }
+            }
+        }
+
+        function showNormalRewardModal(medName, nextTimeHHMM) {
+            fireConfetti(90);
+            document.getElementById('reward-msg').textContent = `أخذت (${medName}) في الوقت المناسب!`;
+            const nextLabel = nextTimeHHMM
+                ? `🕒 الجرعة القادمة محسوبة تلقائياً الساعة: ${formatTime12(nextTimeHHMM)}`
+                : '🌟 استمر يا بطل!';
+            document.getElementById('reward-next-time-msg').textContent = nextLabel;
+            document.getElementById('reward-modal').classList.remove('hidden');
+        }
+
+        function closeRewardModal() {
+            document.getElementById('reward-modal').classList.add('hidden');
+        }
+
+        function pickRandomSecretReward() {
+            const idx = Math.floor(Math.random() * SECRET_REWARDS.length);
+            currentSecretReward = SECRET_REWARDS[idx];
+            document.getElementById('secret-reward-text').textContent = currentSecretReward;
+        }
+
+        function showBigRewardModal(profile = getActiveProfile()) {
+            fireConfetti(160);
+            pickRandomSecretReward();
+            document.getElementById('big-reward-sub').textContent =
+                `البطل (${profile.avatar} ${profile.name}) أتم ${profile.dosesCount} جرعات! هذه هديتك السرية:`;
+            document.getElementById('big-reward-modal').classList.remove('hidden');
+        }
+
+        function openSecretRewardPreview() {
+            const profile = getActiveProfile();
+            showBigRewardModal(profile);
+        }
+
+        function closeBigRewardModal() {
+            document.getElementById('big-reward-modal').classList.add('hidden');
+        }
+
+        function buildSecretRewardMessage() {
+            const profile = getActiveProfile();
+            return `🎉 مفاجأة من تطبيق بطل الدواء - العائلة!\nالبطل (${profile.avatar} ${profile.name}) أتم جرعات الدواء بنجاح وحصل على المكافأة السرية:\n🎁 ${currentSecretReward}\n⭐ رصيد النجوم الحالي: ${profile.stars}\n\nيرجى توفير هذه المكافأة للبطل الآن!`;
+        }
+
+        function sendBigRewardWhatsApp() {
+            const profile = getActiveProfile();
+            const message = buildSecretRewardMessage();
+            openWhatsAppMessage(message, profile);
+        }
+
+        function copyBigRewardText() {
+            const message = buildSecretRewardMessage();
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(message)
+                    .then(() => showToast('📋 تم نسخ نص المكافأة بنجاح!'))
+                    .catch(() => fallbackCopyText(message));
+            } else {
+                fallbackCopyText(message);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('📋 تم نسخ نص المكافأة بنجاح!');
+            } catch (e) {
+                showToast('⚠️ تعذر النسخ التلقائي');
+            }
+        }
+
+        // ==================== 7. رسم الواجهة (Rendering) ====================
+        function getRankInfo(stars) {
+            if (stars >= 100) return { title: 'أسطورة الصحة', icons: '🥉🥈🥇👑' };
+            if (stars >= 50) return { title: 'بطل ذهبي', icons: '🥉🥈🥇' };
+            if (stars >= 20) return { title: 'بطل فضي', icons: '🥉🥈' };
+            if (stars >= 10) return { title: 'بطل مبتدئ', icons: '🥉' };
+            return { title: 'مستكشف صغير', icons: '⭐' };
+        }
+
+        function renderAll() {
+            renderProfileSwitcher();
+            renderActiveProfileCard();
+            renderHeroDashboard();
+            renderNextAppointmentBanner();
+            renderTodayMeds();
+            renderAllMeds();
+            renderAppointments();
+            renderLogs();
+            renderProfilesManagement();
+            renderSettingsForm();
+        }
+
+        function renderProfileSwitcher() {
+            const container = document.getElementById('profile-switcher');
+            const memberButtons = profiles.map(p => {
+                const active = p.id === activeProfileId;
+                const mediaEl = p.customPhoto
+                    ? `<img src="${p.customPhoto}" alt="${p.name}" class="w-6 h-6 rounded-full object-cover shrink-0 border border-white/60" />`
+                    : `<span class="text-xl">${p.avatar || '👦'}</span>`;
+                return `
+                    <button type="button" onclick="switchProfile(${p.id})" class="shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-2xl font-black text-sm transition border-2 ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' : 'bg-white text-slate-700 border-indigo-100 hover:bg-indigo-50'}">
+                        ${mediaEl}
+                        <span>${p.name}</span>
+                        <span class="text-xs px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'}">⭐${p.stars}</span>
+                    </button>
+                `;
+            }).join('');
+
+            container.innerHTML = memberButtons + `
+                <button type="button" onclick="openProfileModal(null)" class="shrink-0 flex items-center gap-1 px-3.5 py-2 rounded-2xl font-black text-xs bg-purple-100 text-purple-800 border-2 border-dashed border-purple-300 hover:bg-purple-200 transition">
+                    <span>+ فرد جديد</span>
+                </button>
+            `;
+        }
+
+        function renderActiveProfileCard() {
+            const profile = getActiveProfile();
+            const card = document.getElementById('active-profile-card');
+            if (!card) return;
+
+            const ageText = formatAgeLabel(profile.birthDate);
+            const dobText = profile.birthDate ? profile.birthDate : 'غير مسجل';
+            const recordText = profile.recordNumber ? profile.recordNumber : 'غير مسجل';
+
+            card.innerHTML = `
+                <div class="flex items-center gap-3 min-w-0">
+                    ${renderProfileAvatarHtml(profile, 'w-14 h-14 text-3xl rounded-2xl')}
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <h2 class="text-base sm:text-lg font-black text-indigo-950 truncate">${profile.name}</h2>
+                            <span class="text-[11px] font-black bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">${ageText}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-bold text-slate-500 mt-1">
+                            <span>🪪 السجل: <strong class="text-slate-700">${recordText}</strong></span>
+                            <span>🎂 الميلاد: <strong class="text-slate-700">${dobText}</strong></span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" onclick="openProfileModal(${profile.id})" class="shrink-0 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black text-xs px-3 py-2 rounded-xl transition">
+                    تعديل ✏️
+                </button>
+            `;
+        }
+
+        function renderHeroDashboard() {
+            const profile = getActiveProfile();
+            const rank = getRankInfo(profile.stars);
+
+            document.getElementById('header-greeting').textContent =
+                `الملف النشط: ${profile.avatar} ${profile.name} — متابعة صحية ممتعة`;
+            document.getElementById('hero-stars').textContent = profile.stars;
+            document.getElementById('hero-badges').textContent = rank.icons;
+            document.getElementById('hero-rank-label').textContent = rank.title;
+
+            document.getElementById('add-med-profile-badge').textContent = `${profile.avatar} ${profile.name}`;
+            document.getElementById('add-apt-profile-badge').textContent = `${profile.avatar} ${profile.name}`;
+
+            const modThree = profile.dosesCount % 3;
+            const remaining = 3 - modThree;
+            document.getElementById('big-reward-counter').textContent = `${modThree} / 3`;
+            document.getElementById('big-reward-progress').style.width = `${(modThree / 3) * 100}%`;
+            document.getElementById('big-reward-hint').textContent = remaining === 1
+                ? 'جرعة واحدة فقط وتُفتح المفاجأة السرية! 🎁'
+                : `باقي ${remaining} جرعات للمفاجأة السرية! 🚀`;
+
+            const now = new Date();
+            document.getElementById('today-date').textContent =
+                now.toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'short' });
+        }
+
+        function renderNextAppointmentBanner() {
+            const profile = getActiveProfile();
+            const banner = document.getElementById('next-appointment-banner');
+
+            if (!profile.appointments || profile.appointments.length === 0) {
+                banner.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-black text-cyan-100">مواعيد المراجعة (${profile.name})</p>
+                            <p class="text-base font-black mt-0.5">لا توجد مواعيد مسجلة حالياً</p>
+                        </div>
+                        <button type="button" onclick="switchTab('appointments')" class="bg-white/25 hover:bg-white/35 px-3.5 py-2 rounded-xl text-xs font-black shrink-0">
+                            + إضافة موعد
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const sorted = [...profile.appointments].sort((a, b) => {
+                const dtA = new Date(`${a.date}T${a.time || '00:00'}`).getTime();
+                const dtB = new Date(`${b.date}T${b.time || '00:00'}`).getTime();
+                return dtA - dtB;
+            });
+            const nearest = sorted[0];
+
+            banner.innerHTML = `
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-xs font-black text-cyan-100">🏥 أقرب موعد مراجعة (${profile.avatar} ${profile.name})</p>
+                        <p class="text-lg font-black mt-0.5 truncate">${nearest.clinic}</p>
+                        <p class="text-xs font-bold text-cyan-50 mt-0.5">📅 ${nearest.date} • ⏰ ${formatTime12(nearest.time)}</p>
+                        ${nearest.notes ? `<p class="text-[11px] font-bold text-cyan-100 mt-1 truncate">📝 ${nearest.notes}</p>` : ''}
+                    </div>
+                    <button type="button" onclick="switchTab('appointments')" class="shrink-0 bg-white/20 hover:bg-white/30 px-3 py-2 rounded-2xl text-xs font-black">
+                        الكل (${profile.appointments.length})
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderTodayMeds() {
+            const profile = getActiveProfile();
+            const container = document.getElementById('today-meds-list');
+
+            if (!profile.medications || profile.medications.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-6 rounded-3xl text-center border-2 border-dashed border-purple-200">
+                        <p class="text-4xl mb-2">💊</p>
+                        <p class="text-base font-black text-slate-700">لا توجد أدوية مضافة لـ (${profile.name})</p>
+                        <button type="button" onclick="switchTab('meds')" class="mt-3 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-2xl font-black text-sm transition">
+                            + إضافة دواء الآن
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedMeds = [...profile.medications].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+            const nowMs = Date.now();
+
+            container.innerHTML = sortedMeds.map(med => {
+                const isTaken = med.status === 'taken';
+                const interval = Number(med.intervalHours) || 24;
+                const upcomingDoseTime = calculateNextDoseTime(med.time, interval);
+                const isSnoozed = med.snoozeUntil && nowMs < med.snoozeUntil;
+                const snoozeMinutesLeft = isSnoozed ? Math.max(1, Math.ceil((med.snoozeUntil - nowMs) / 60000)) : 0;
+
+                return `
+                    <div class="bg-white p-4 rounded-3xl shadow-sm border-2 ${isTaken ? 'border-emerald-300 bg-emerald-50/40' : 'border-indigo-100'} transition">
+                        <div class="flex justify-between items-start gap-2 mb-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-2xl">${isTaken ? '✅' : '💊'}</span>
+                                    <h3 class="text-lg font-black ${isTaken ? 'text-emerald-800 line-through' : 'text-indigo-950'} truncate">${med.name}</h3>
+                                </div>
+                                <p class="text-xs sm:text-sm font-bold text-slate-500 mt-1">الجرعة: ${med.dose} • التكرار: كل ${interval} ساعة</p>
+                                ${med.notes ? `<p class="text-xs font-bold text-purple-800 bg-purple-50 border border-purple-100 inline-block px-2.5 py-1 rounded-xl mt-1.5">📝 ${med.notes}</p>` : ''}
+                                ${med.lastTaken ? `<p class="text-xs font-black text-emerald-700 mt-1.5">🕒 آخر أخذ فعلي: ${formatTime12(med.lastTaken)}</p>` : ''}
+                                ${isSnoozed ? `<p class="text-xs font-black text-amber-700 bg-amber-50 inline-block px-2.5 py-1 rounded-xl mt-1.5">⏳ مؤجل (${snoozeMinutesLeft} د متبقية)</p>` : ''}
+                            </div>
+                            <div class="text-left shrink-0">
+                                <span class="inline-block bg-indigo-100 text-indigo-900 font-black text-xs sm:text-sm px-3 py-1 rounded-xl">⏰ ${formatTime12(med.time)}</span>
+                                <p class="text-[11px] font-bold text-slate-400 mt-1">بعدها: ${formatTime12(upcomingDoseTime)}</p>
+                            </div>
+                        </div>
+
+                        ${isTaken ? `
+                            <div class="flex justify-between items-center bg-emerald-100 text-emerald-900 px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm">
+                                <span>تم أخذ الجرعة • القادمة ${formatTime12(med.time)} 🌟</span>
+                                <button type="button" onclick="resetMedStatus(${med.id})" class="underline text-emerald-800 hover:text-emerald-950">تفعيل مجدداً</button>
+                            </div>
+                        ` : `
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" onclick="markAsTaken(${med.id})" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:opacity-95 active:scale-95 text-white font-black py-3 rounded-2xl shadow-sm text-sm sm:text-base transition">
+                                    أخذت الدواء 🌟
+                                </button>
+                                <button type="button" onclick="snoozeMed(${med.id})" class="bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 font-black py-3 rounded-2xl text-sm sm:text-base transition">
+                                    تأجيل 10 د ⏰
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAllMeds() {
+            const profile = getActiveProfile();
+            const container = document.getElementById('all-meds-list');
+
+            if (!profile.medications || profile.medications.length === 0) {
+                container.innerHTML = '<p class="text-sm font-bold text-slate-400 text-center py-4 bg-white rounded-2xl border border-slate-200">لا توجد أدوية مسجلة لهذا الفرد.</p>';
+                return;
+            }
+
+            container.innerHTML = profile.medications.map(med => `
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                        <h4 class="font-black text-slate-800 truncate">${med.name}</h4>
+                        <p class="text-xs font-bold text-slate-500">${med.dose} • ⏰ ${formatTime12(med.time)} (كل ${med.intervalHours || 24} ساعة)</p>
+                        ${med.notes ? `<p class="text-[11px] font-bold text-purple-700 mt-0.5 truncate">📝 ${med.notes}</p>` : ''}
+                        ${med.lastTaken ? `<p class="text-[11px] font-bold text-emerald-700 mt-0.5">🕒 آخر أخذ فعلي: ${formatTime12(med.lastTaken)}</p>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="startEditMed(${med.id})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-2 rounded-xl text-xs font-black transition">تعديل ✏️</button>
+                        <button type="button" onclick="deleteMed(${med.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-2 rounded-xl text-xs font-black transition">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAppointments() {
+            const profile = getActiveProfile();
+            const container = document.getElementById('appointments-list');
+
+            if (!profile.appointments || profile.appointments.length === 0) {
+                container.innerHTML = '<p class="text-sm font-bold text-slate-400 text-center py-4 bg-white rounded-2xl border border-slate-200">لا توجد مواعيد مسجلة لهذا الفرد.</p>';
+                return;
+            }
+
+            const sorted = [...profile.appointments].sort((a, b) => {
+                const dtA = new Date(`${a.date}T${a.time || '00:00'}`).getTime();
+                const dtB = new Date(`${b.date}T${b.time || '00:00'}`).getTime();
+                return dtA - dtB;
+            });
+
+            container.innerHTML = sorted.map(apt => `
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between items-start gap-2">
+                    <div class="min-w-0">
+                        <h4 class="font-black text-slate-800">${apt.clinic}</h4>
+                        <p class="text-xs font-bold text-blue-600 mt-1">📅 ${apt.date} • ⏰ ${formatTime12(apt.time)}</p>
+                        ${apt.notes ? `<p class="text-xs font-bold text-slate-500 mt-1">📝 ${apt.notes}</p>` : ''}
+                    </div>
+                    <button type="button" onclick="deleteAppointment(${apt.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-2 rounded-xl text-xs font-black shrink-0 transition">حذف 🗑️</button>
+                </div>
+            `).join('');
+        }
+
+        function renderLogs() {
+            const profile = getActiveProfile();
+            const subtitle = document.getElementById('logs-subtitle');
+            const container = document.getElementById('logs-list');
+            if (!container) return;
+
+            const doses = Array.isArray(profile.doseHistory) ? profile.doseHistory : [];
+            const apts = Array.isArray(profile.appointments) ? profile.appointments : [];
+
+            if (subtitle) {
+                subtitle.textContent = `${profile.avatar} ${profile.name} • ${doses.length} جرعة سابقة • ${apts.length} موعد`;
+            }
+
+            const combinedItems = [];
+
+            if (currentLogsFilter === 'all' || currentLogsFilter === 'doses') {
+                doses.forEach(d => {
+                    const sortTs = d.timestamp || new Date(`${d.takenDate || '2026-01-01'}T${d.takenTime || '00:00'}`).getTime() || 0;
+                    combinedItems.push({
+                        type: 'dose',
+                        sortTs,
+                        data: d
+                    });
+                });
+            }
+
+            if (currentLogsFilter === 'all' || currentLogsFilter === 'appointments') {
+                apts.forEach(a => {
+                    const sortTs = new Date(`${a.date || '2026-01-01'}T${a.time || '00:00'}`).getTime() || 0;
+                    combinedItems.push({
+                        type: 'appointment',
+                        sortTs,
+                        data: a
+                    });
+                });
+            }
+
+            // ترتيب السجلات من الأحدث إلى الأقدم
+            combinedItems.sort((a, b) => b.sortTs - a.sortTs);
+
+            if (combinedItems.length === 0) {
+                const emptyText = currentLogsFilter === 'doses'
+                    ? `لا توجد جرعات سابقة مسجلة لـ (${profile.name}) بعد.`
+                    : currentLogsFilter === 'appointments'
+                        ? `لا توجد مواعيد مسجلة لـ (${profile.name}) حالياً.`
+                        : `لا توجد سجلات جرعات أو مواعيد لـ (${profile.name}) بعد.`;
+
+                container.innerHTML = `
+                    <div class="bg-white p-6 rounded-3xl text-center border-2 border-dashed border-slate-200">
+                        <p class="text-3xl mb-2">📜</p>
+                        <p class="text-sm font-black text-slate-600">${emptyText}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const nowDateStr = new Date().toISOString().split('T')[0];
+            const nowHHMM = getCurrentHHMM(new Date());
+
+            container.innerHTML = combinedItems.map(item => {
+                if (item.type === 'dose') {
+                    const d = item.data;
+                    return `
+                        <div class="bg-white p-4 rounded-2xl border-2 border-emerald-100 flex justify-between items-start gap-2.5">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-lg">💊</span>
+                                    <h4 class="font-black text-slate-900 text-sm truncate">${d.medName || 'جرعة دواء'}</h4>
+                                    <span class="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">جرعة سابقة • +10⭐</span>
+                                </div>
+                                <p class="text-xs font-bold text-slate-600 mt-1">الجرعة: ${d.dose || '-'} • كل ${d.intervalHours || 24} ساعة</p>
+                                <p class="text-[11px] font-black text-emerald-700 mt-0.5">🕒 أُخذت الساعة: ${formatTime12(d.takenTime)} ${d.takenDate ? `(${d.takenDate})` : ''}</p>
+                                ${d.nextDoseTime ? `<p class="text-[11px] font-bold text-indigo-700 mt-0.5">⏭️ الجرعة التالية كانت: ${formatTime12(d.nextDoseTime)}</p>` : ''}
+                                ${d.notes ? `<p class="text-[11px] font-bold text-purple-700 mt-0.5 truncate">📝 ${d.notes}</p>` : ''}
+                            </div>
+                            <button type="button" onclick="deleteDoseLogEntry(${d.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1.5 rounded-xl text-xs font-black shrink-0 transition">🗑️</button>
+                        </div>
+                    `;
+                }
+
+                const apt = item.data;
+                const isPast = apt.date < nowDateStr || (apt.date === nowDateStr && (apt.time || '') < nowHHMM);
+                const statusBadge = isPast
+                    ? `<span class="text-[10px] font-black bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">موعد سابق</span>`
+                    : `<span class="text-[10px] font-black bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">موعد قادم</span>`;
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl border-2 border-blue-100 flex justify-between items-start gap-2.5">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-lg">🏥</span>
+                                <h4 class="font-black text-slate-900 text-sm truncate">${apt.clinic}</h4>
+                                ${statusBadge}
+                            </div>
+                            <p class="text-xs font-bold text-blue-700 mt-1">📅 ${apt.date} • ⏰ ${formatTime12(apt.time)}</p>
+                            ${apt.notes ? `<p class="text-[11px] font-bold text-slate-500 mt-0.5 truncate">📝 ${apt.notes}</p>` : ''}
+                        </div>
+                        <button type="button" onclick="deleteAppointment(${apt.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1.5 rounded-xl text-xs font-black shrink-0 transition">🗑️</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderProfilesManagement() {
+            const container = document.getElementById('profiles-management-list');
+            if (!container) return;
+
+            if (!Array.isArray(profiles) || profiles.length === 0) {
+                container.innerHTML = '<p class="text-xs font-bold text-slate-400 text-center py-3">لا يوجد أفراد مسجلون حالياً.</p>';
+                return;
+            }
+
+            container.innerHTML = profiles.map(p => {
+                const isActive = p.id === activeProfileId;
+                const ageLabel = formatAgeLabel(p.birthDate);
+                const recordLabel = p.recordNumber ? `السجل: ${p.recordNumber}` : 'السجل: غير مسجل';
+                const dobLabel = p.birthDate ? `الميلاد: ${p.birthDate}` : 'الميلاد: غير مسجل';
+
+                return `
+                    <div class="p-3.5 rounded-2xl border-2 ${isActive ? 'border-indigo-400 bg-indigo-50/60' : 'border-slate-200 bg-slate-50/60'} flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${renderProfileAvatarHtml(p, 'w-12 h-12 text-2xl rounded-2xl')}
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h4 class="font-black text-slate-900 text-sm truncate">${p.name}</h4>
+                                    <span class="text-[10px] font-black bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">${ageLabel}</span>
+                                    ${isActive ? '<span class="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">نشط</span>' : ''}
+                                </div>
+                                <p class="text-[11px] font-bold text-slate-500 mt-0.5 truncate">🪪 ${recordLabel} • 🎂 ${dobLabel}</p>
+                                <p class="text-[11px] font-black text-amber-700 mt-0.5">⭐ ${Number(p.stars) || 0} نجمة • 💊 ${(p.medications || []).length} دواء</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-1.5 shrink-0">
+                            ${!isActive ? `<button type="button" onclick="switchProfile(${p.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black px-2.5 py-1.5 rounded-xl transition">اختيار</button>` : ''}
+                            <button type="button" onclick="openProfileModal(${p.id})" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-black px-2.5 py-1.5 rounded-xl transition">تعديل ✏️</button>
+                            ${profiles.length > 1 ? `<button type="button" onclick="deleteProfile(${p.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-black px-2.5 py-1.5 rounded-xl transition">حذف 🗑️</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSettingsForm() {
+            document.getElementById('parent-phone').value = settings.parentPhone || '';
+        }
+
+        // ==================== 8. ربط النماذج (Event Listeners) ====================
+        document.getElementById('add-med-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('med-name').value.trim();
+            const dose = document.getElementById('med-dose').value.trim();
+            const time = document.getElementById('med-time').value;
+            const intervalHours = Number(document.getElementById('med-interval').value) || 24;
+            const notes = document.getElementById('med-notes').value.trim();
+            const editIdStr = document.getElementById('editing-med-id').value;
+
+            if (!name || !dose || !time) {
+                showToast('⚠️ يرجى إدخال اسم الدواء والجرعة والوقت');
+                return;
+            }
+
+            const profile = getActiveProfile();
+
+            if (editIdStr) {
+                const editId = Number(editIdStr);
+                const existing = profile.medications.find(m => m.id === editId);
+                if (existing) {
+                    existing.name = name;
+                    existing.dose = dose;
+                    existing.time = time;
+                    existing.intervalHours = intervalHours;
+                    existing.notes = notes;
+                    existing.status = 'pending';
+                    existing.snoozeUntil = null;
+                    existing.lastTriggeredMinuteKey = null;
+                }
+                cancelEditMed();
+                saveAllData();
+                renderAll();
+                switchTab('today');
+                showToast(`✅ تم تحديث دواء (${name})`);
+                return;
+            }
+
+            profile.medications.push({
+                id: Date.now(),
+                name,
+                dose,
+                time,
+                intervalHours,
+                notes,
+                lastTaken: null,
+                status: 'pending',
+                snoozeUntil: null,
+                lastTriggeredMinuteKey: null
+            });
+
+            cancelEditMed();
+            saveAllData();
+            renderAll();
+            switchTab('today');
+            showToast(`✅ تم إضافة الدواء لـ (${profile.name})`);
+        });
+
+        document.getElementById('add-apt-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const clinic = document.getElementById('apt-clinic').value.trim();
+            const date = document.getElementById('apt-date').value;
+            const time = document.getElementById('apt-time').value;
+            const notes = document.getElementById('apt-notes').value.trim();
+
+            if (!clinic || !date || !time) {
+                showToast('⚠️ يرجى تعبئة بيانات الموعد');
+                return;
+            }
+
+            const profile = getActiveProfile();
+            profile.appointments.push({
+                id: Date.now(),
+                clinic,
+                date,
+                time,
+                notes
+            });
+
+            this.reset();
+            document.getElementById('apt-time').value = '10:00';
+            saveAllData();
+            renderAll();
+            showToast(`📅 تم حفظ الموعد لـ (${profile.name})`);
+        });
+
+        document.getElementById('profile-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('profile-name-input').value.trim();
+            const birthDate = document.getElementById('profile-dob-input').value;
+            const recordNumber = document.getElementById('profile-record-input').value.trim();
+            const phone = document.getElementById('profile-phone-input').value.trim();
+            const editIdStr = document.getElementById('editing-profile-id').value;
+
+            if (!name) {
+                showToast('⚠️ يرجى إدخال الاسم الكامل للفرد');
+                return;
+            }
+
+            if (editIdStr) {
+                const editId = Number(editIdStr);
+                const target = profiles.find(p => p.id === editId);
+                if (target) {
+                    target.name = name;
+                    target.birthDate = birthDate;
+                    target.recordNumber = recordNumber;
+                    target.phone = phone;
+                    target.avatar = selectedAvatar;
+                    target.customPhoto = selectedCustomPhoto;
+                }
+                closeProfileModal();
+                saveAllData();
+                renderAll();
+                showToast(`✅ تم تحديث ملف (${name})`);
+                return;
+            }
+
+            const newProfile = {
+                id: Date.now(),
+                name,
+                birthDate,
+                recordNumber,
+                avatar: selectedAvatar,
+                customPhoto: selectedCustomPhoto,
+                phone,
+                stars: 0,
+                dosesCount: 0,
+                medications: [],
+                appointments: []
+            };
+            profiles.push(newProfile);
+            activeProfileId = newProfile.id;
+            closeProfileModal();
+            saveAllData();
+            renderAll();
+            showToast(`🎉 تمت إضافة (${name}) إلى العائلة`);
+        });
+
+        document.getElementById('settings-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            settings.parentPhone = document.getElementById('parent-phone').value.trim();
+            saveAllData();
+            renderAll();
+            showToast('💾 تم حفظ رقم الواتساب بنجاح');
+        });
+
+        // ==================== 9. التشغيل الأولي والمؤقت التلقائي ====================
+        renderAll();
+        setInterval(checkScheduledAlarms, 1000);
+    </script>
+</body>
+</html>
